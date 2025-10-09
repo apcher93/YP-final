@@ -19,6 +19,7 @@ func main() {
 	if err := db.Init(dbFile); err != nil { 
 		log.Fatalf("не удалось инициализировать БД: %v", err)
 	}
+	defer db.DB.Close()
 
 	// Start server
 	if err := server.Run(); err != nil {

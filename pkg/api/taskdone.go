@@ -15,13 +15,13 @@ func taskDoneHandler(w http.ResponseWriter, r *http.Request) {
 
 	id := r.URL.Query().Get("id")
 	if id == "" {
-		writeJson(w, map[string]string{"error": "Не указан идентификатор"})
+		writeJson(w, map[string]string{"error": "Не указан идентификатор"}, http.StatusBadRequest)
 		return
 	}
 
 	task, err := db.GetTask(id)
 	if err != nil {
-		writeJson(w, map[string]string{"error": err.Error()})
+		writeJson(w, map[string]string{"error": err.Error()}, http.StatusNotFound)
 		return
 	}
 
@@ -29,24 +29,24 @@ func taskDoneHandler(w http.ResponseWriter, r *http.Request) {
 	if task.Repeat == "" {
 		// Одноразовая задача — удаляем
 		if err := db.DeleteTask(id); err != nil {
-			writeJson(w, map[string]string{"error": err.Error()})
+			writeJson(w, map[string]string{"error": err.Error()}, http.StatusInternalServerError)
 			return
 		}
-		writeJson(w, map[string]string{})
+		writeJson(w, map[string]string{}, http.StatusOK)
 		return
 	}
 
 	// Периодическая задача — рассчитываем следующую дату
 	next, err := NextDate(now, task.Date, task.Repeat)
 	if err != nil {
-		writeJson(w, map[string]string{"error": "Неверное правило повторения"})
+		writeJson(w, map[string]string{"error": "Неверное правило повторения"}, http.StatusBadRequest)
 		return
 	}
 
 	if err := db.UpdateDate(next, id); err != nil {
-		writeJson(w, map[string]string{"error": err.Error()})
+		writeJson(w, map[string]string{"error": err.Error()}, http.StatusInternalServerError)
 		return
 	}
 
-	writeJson(w, map[string]string{})
+	writeJson(w, map[string]string{}, http.StatusOK)
 }

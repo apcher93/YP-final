@@ -59,9 +59,14 @@ func Tasks(limit int, search string) ([]*Task, error) {
 		}
 		tasks = append(tasks, &t)
 	}
+	// Проверяем на наличие ошибок
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 
 	return tasks, nil
 }
+
 
 func GetTask(id string) (*Task, error) {
 	row := DB.QueryRow("SELECT id, date, title, comment, repeat FROM scheduler WHERE id = ?", id)
